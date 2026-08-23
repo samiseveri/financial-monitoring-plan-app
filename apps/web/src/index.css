@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-background: #0a0a0f;
+  --color-surface: #12121a;
+  --color-surface-hover: #1a1a24;
+  --color-border: #2a2a3a;
+  --color-muted: #71717a;
+  --color-foreground: #fafafa;
+  --color-primary: #3b82f6;
+  --color-primary-hover: #2563eb;
+  --color-gain: #22c55e;
+  --color-loss: #ef4444;
+}
+
+body {
+  @apply bg-background text-foreground font-sans antialiased;
+}

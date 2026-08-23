@@ -1,41 +1,50 @@
-# Market Monitor — Project Plan
+# Market Monitor
 
-This repository contains a **technical project plan only**. No application code has been written yet.
+Personal financial monitoring and portfolio tracking web application.
 
-## What will be built
+## Quick start
 
-A **full-stack web application** where the **React website is the main product**:
+```bash
+# 1. Copy environment file
+cp .env.example .env
 
-- Dashboard, portfolio, watchlist, markets search, instrument detail
-- Fund/index composition (when data allows)
-- Alerts and notifications
-- Automated reports (daily through annual) with **immutable historical snapshots**
-- Settings
+# 2. Start PostgreSQL + Redis
+npm run docker:up
 
-It is a personal **monitoring and analytics** system — not trading, not investment advice.
+# 3. Install dependencies
+npm install
 
-## Documents
+# 4. Run database migration
+npm run db:migrate
 
-| Document | Description |
+# 5. Start API and web (separate terminals)
+npm run dev:api
+npm run dev:web
+```
+
+- Web: http://localhost:5173
+- API: http://localhost:3000/api/v1/health
+
+## Project structure
+
+```text
+apps/api/          NestJS backend + Prisma + worker
+apps/web/          React SPA (Vite + Tailwind)
+packages/shared/   Shared DTO types
+packages/domain/   Pure portfolio/alert math
+docs/              Project plan and data provider research
+```
+
+## Development phases
+
+| Phase | Status |
 | --- | --- |
-| [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) | Complete plan v2: frontend, reporting architecture, scope tiers, implementation order |
-| [docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md) | Verified market-data API comparison (Nordic/EU, holdings, licensing) |
+| 1 — Skeleton + auth | **In progress** |
+| 2 — Markets + watchlist | Planned |
+| 3 — Portfolio + dashboard | Planned |
+| 4 — Ingestion hardening | Planned |
+| 5 — Daily reports | Planned |
+| 6 — Alerts | Planned |
+| 7 — Composition | Planned |
 
-## Scope tiers (solo thesis)
-
-| Tier | What |
-| --- | --- |
-| **MVP** | Usable website: auth, dashboard, portfolio, watchlist, search, instrument charts |
-| **Thesis-critical** | Daily reports + history, snapshots, alerts, composition, calendar-aware jobs |
-| **Extended** | Monthly/quarterly/annual reports, PDF/CSV, benchmarks, dashboard customization |
-| **Future** | Nordnet sync, news, push, real-time feeds |
-
-## Stack (proposed)
-
-- **Frontend:** React, TypeScript, Vite, Tailwind, shadcn/ui, TanStack Query, Recharts
-- **Backend:** NestJS, Prisma, PostgreSQL, BullMQ, Redis
-- **Data:** EODHD (primary, pending probes), ECB (FX)
-
-## Status
-
-Planning complete (v2). Next step: approve scope, then Phase 0 provider probes before coding.
+See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full plan.

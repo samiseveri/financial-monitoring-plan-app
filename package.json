@@ -1,0 +1,26 @@
+{
+  "name": "market-monitor",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run dev --workspace @market-monitor/api",
+    "dev:web": "npm run dev --workspace @market-monitor/web",
+    "dev:worker": "npm run worker:dev --workspace @market-monitor/api",
+    "build": "npm run build --workspace @market-monitor/shared && npm run build --workspace @market-monitor/domain && npm run build --workspace @market-monitor/api && npm run build --workspace @market-monitor/web",
+    "test": "npm run test --workspaces --if-present",
+    "db:migrate": "npm run db:migrate --workspace @market-monitor/api",
+    "db:generate": "npm run db:generate --workspace @market-monitor/api",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.4"
+  }
+}
