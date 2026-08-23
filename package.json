@@ -6,6 +6,8 @@
     "packages/*"
   ],
   "scripts": {
+    "start": "npm run dev",
+    "setup": "node scripts/setup.mjs",
     "dev": "concurrently -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web\"",
     "dev:api": "npm run dev --workspace @market-monitor/api",
     "dev:web": "npm run dev --workspace @market-monitor/web",
