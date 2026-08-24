@@ -1,34 +1,32 @@
 # Deploy Market Monitor on Ubuntu Server
 
-This guide sets up the full stack (web + API + PostgreSQL + Redis) on the **same Ubuntu PC** that already hosts your portfolio site. The stack listens only on `127.0.0.1:8080`; your existing Caddy or nginx terminates HTTPS and reverse-proxies a subdomain to it.
+Run the app on the same PC as your portfolio site. By default it listens on **port 8080** (HTTP). No domain is required.
 
 ```text
-Internet
+LAN / browser
    │
    ▼
-Your existing Caddy / nginx (ports 80/443)
-   ├── your-portfolio.example.com  →  existing portfolio site
-   └── monitor.example.com         →  127.0.0.1:8080  (Market Monitor)
-                                         │
-                    Docker Compose ──────┤
-                                         ├── web (nginx SPA)
-                                         ├── api (NestJS)
-                                         ├── postgres
-                                         └── redis
+http://192.168.x.x:8080
+   │
+Docker Compose
+   ├── web (nginx SPA + /api proxy)
+   ├── api (NestJS)
+   └── postgres
 ```
+
+Optional later: put Caddy/nginx in front with HTTPS and a subdomain.
 
 ---
 
 ## Requirements
 
-- Ubuntu Server 22.04 or 24.04 (or similar)
-- Docker Engine + Docker Compose plugin
-- Either: the server’s public/LAN **IP** (no domain needed), **or** a subdomain later
-- ~1–2 GB free RAM, ~5 GB free disk to start
+- Ubuntu Server 22.04+ (or similar)
+- Docker + Compose (`docker compose` **or** `docker-compose`)
+- ~1 GB free RAM, ~5 GB disk
 
 ---
 
-## 1. Install Docker (if not already installed)
+## 1. Install Docker (if needed)
 
 ```bash
 sudo apt update
@@ -45,90 +43,53 @@ echo \
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 
-# Optional: run docker without sudo
+# If `docker compose` is missing, also:
+# sudo apt install -y docker-compose
+
 sudo usermod -aG docker "$USER"
-# log out and back in after this
-```
-
-Verify:
-
-```bash
-docker --version
-docker compose version
+# log out and back in, or use sudo for docker commands
 ```
 
 ---
 
-## 2. Clone the repository
+## 2. Clone the repo
 
 ```bash
 sudo mkdir -p /opt/market-monitor
 sudo chown "$USER":"$USER" /opt/market-monitor
 cd /opt/market-monitor
-
 git clone https://github.com/samiseveri/financial-monitoring-plan-app.git .
-# or: git clone <your-fork-url> .
-```
-
-Use the branch you want to deploy (e.g. `main` or `cursor/phase-1-skeleton-auth` until merged):
-
-```bash
-git checkout main
-# git pull
+git checkout cursor/phase-1-skeleton-auth   # or main after merge
 ```
 
 ---
 
-## 3. Configure environment
+## 3. Configure `.env`
 
 ```bash
 cp .env.production.example .env
-nano .env   # or vim / micro
+nano .env
 ```
 
-Set at least:
+```bash
+hostname -I                  # use first LAN IP, e.g. 192.168.0.45
+openssl rand -hex 24         # POSTGRES_PASSWORD
+openssl rand -hex 32         # SESSION_SECRET
+```
 
-| Variable | Example | Notes |
-| --- | --- | --- |
-| `POSTGRES_PASSWORD` | long random string | Database password |
-| `SESSION_SECRET` | output of `openssl rand -hex 32` | Cookie signing |
-| `WEB_ORIGIN` | `http://203.0.113.10:8080` | Must match the URL you open in the browser |
-
-### No domain (IP + port) — recommended for personal use
+Example:
 
 ```env
 POSTGRES_USER=market_monitor
-POSTGRES_PASSWORD=paste-openssl-rand-hex-24
+POSTGRES_PASSWORD=<openssl-hex-24>
 POSTGRES_DB=market_monitor
-SESSION_SECRET=paste-openssl-rand-hex-32
-WEB_ORIGIN=http://YOUR_SERVER_IP:8080
+SESSION_SECRET=<openssl-hex-32>
+WEB_ORIGIN=http://192.168.0.45:8080
 HOST_BIND=0.0.0.0
 MOCK_MARKET_DATA=true
 ```
 
-Replace `YOUR_SERVER_IP` with the real IP (find with `hostname -I` or your router/VPS panel).
-
-Generate secrets:
-
-```bash
-openssl rand -hex 24   # for POSTGRES_PASSWORD
-openssl rand -hex 32   # for SESSION_SECRET
-```
-
-Leave `MOCK_MARKET_DATA=true` until you have an EODHD key.
-
-Open the firewall for port 8080 if you access from outside the LAN:
-
-```bash
-sudo ufw allow 8080/tcp
-sudo ufw status
-```
-
-Then open `http://YOUR_SERVER_IP:8080` in the browser. **Skip section 5** (reverse proxy) until you get a domain.
-
-### Optional later: subdomain
-
-If you add DNS later, change `WEB_ORIGIN` to `https://monitor.yourdomain.com`, set `HOST_BIND=127.0.0.1`, and follow section 5.
+`WEB_ORIGIN` must match the URL you type in the browser (no trailing slash).
 
 ---
 
@@ -136,32 +97,32 @@ If you add DNS later, change `WEB_ORIGIN` to `https://monitor.yourdomain.com`, s
 
 ```bash
 cd /opt/market-monitor
-docker compose -f docker-compose.prod.yml up -d --build
+sudo docker-compose -f docker-compose.prod.yml up -d --build
+# or: sudo docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-First build takes several minutes. Check status:
+Check:
 
 ```bash
-docker compose -f docker-compose.prod.yml ps
-docker compose -f docker-compose.prod.yml logs -f api
-```
-
-You should see migrations applied and `API listening on http://0.0.0.0:3000`.
-
-Test locally on the server:
-
-```bash
+sudo docker-compose -f docker-compose.prod.yml ps
 curl -s http://127.0.0.1:8080/api/v1/health
-# → {"status":"ok",...}
 ```
+
+Open firewall if needed:
+
+```bash
+sudo ufw allow 8080/tcp
+```
+
+Open **http://YOUR_SERVER_IP:8080** → Register an account (no default user).
 
 ---
 
-## 5. Point your existing reverse proxy at the app
+## 5. Optional: domain + HTTPS later
 
-### Option A — Caddy (recommended if you already use Caddy)
+When you have a subdomain, set `WEB_ORIGIN=https://monitor.yourdomain.com`, `HOST_BIND=127.0.0.1`, rebuild, and reverse-proxy to `127.0.0.1:8080`.
 
-Add to your Caddyfile (see also `infra/Caddyfile.example`):
+**Caddy** (`infra/Caddyfile.example`):
 
 ```caddy
 monitor.yourdomain.com {
@@ -170,80 +131,25 @@ monitor.yourdomain.com {
 }
 ```
 
-Reload:
-
-```bash
-sudo caddy reload --config /etc/caddy/Caddyfile
-# or: sudo systemctl reload caddy
-```
-
-Caddy will obtain a Let's Encrypt certificate automatically if DNS points here.
-
-### Option B — nginx
-
-1. Copy `infra/nginx/site-proxy.example.conf` to `/etc/nginx/sites-available/market-monitor`
-2. Edit `server_name` and SSL paths
-3. Enable and reload:
-
-```bash
-sudo ln -s /etc/nginx/sites-available/market-monitor /etc/nginx/sites-enabled/
-sudo certbot --nginx -d monitor.yourdomain.com   # if using Certbot
-sudo nginx -t && sudo systemctl reload nginx
-```
+**nginx:** see `infra/nginx/site-proxy.example.conf`.
 
 ---
 
-## 6. First login
-
-1. Open `https://monitor.yourdomain.com`
-2. Click **Register** — create your account (no default user)
-3. Confirm you land on the Dashboard
-
----
-
-## Day-to-day operations
+## Operations
 
 | Task | Command |
 | --- | --- |
-| View logs | `docker compose -f docker-compose.prod.yml logs -f` |
-| Restart | `docker compose -f docker-compose.prod.yml restart` |
-| Stop | `docker compose -f docker-compose.prod.yml down` |
-| Update & redeploy | `git pull && docker compose -f docker-compose.prod.yml up -d --build` |
-| DB backup | See below |
+| Logs | `sudo docker-compose -f docker-compose.prod.yml logs -f` |
+| Restart | `sudo docker-compose -f docker-compose.prod.yml restart` |
+| Stop | `sudo docker-compose -f docker-compose.prod.yml down` |
+| Update | `git pull && sudo docker-compose -f docker-compose.prod.yml up -d --build` |
 
-### Backup PostgreSQL
+### Backup Postgres
 
 ```bash
-docker compose -f docker-compose.prod.yml exec -T postgres \
+sudo docker-compose -f docker-compose.prod.yml exec -T postgres \
   pg_dump -U market_monitor market_monitor | gzip > ~/mm-backup-$(date +%F).sql.gz
 ```
-
-Restore (careful — overwrites data):
-
-```bash
-gunzip -c ~/mm-backup-YYYY-MM-DD.sql.gz | \
-  docker compose -f docker-compose.prod.yml exec -T postgres \
-  psql -U market_monitor market_monitor
-```
-
-Schedule nightly backups with cron if you rely on this DB.
-
----
-
-## Using Neon instead of local Postgres (optional)
-
-If you prefer to keep using Neon:
-
-1. In `.env`, you still need compose for api/web/redis — either keep a dummy postgres unused, or edit `docker-compose.prod.yml` to remove the `postgres` service and set `DATABASE_URL` directly on `api`.
-2. Simpler for Phase 1: **use the bundled Postgres on the server** and stop relying on Neon for production.
-
----
-
-## Firewall notes
-
-- Do **not** open port `8080` to the internet if Caddy/nginx already handles 443.
-- PostgreSQL and Redis are not published to the host network in production compose — only reachable inside Docker.
-- Keep `ufw` allowing `22`, `80`, `443` as you already do for the portfolio site.
 
 ---
 
@@ -251,18 +157,17 @@ If you prefer to keep using Neon:
 
 | Symptom | Fix |
 | --- | --- |
-| `502 Bad Gateway` | App not up: `docker compose -f docker-compose.prod.yml ps` and check `api` / `web` logs |
-| Register fails / cookies | `WEB_ORIGIN` must be exactly `https://your-subdomain` (no trailing slash) |
-| Build fails on `argon2` | Ensure Docker build has network; rebuild with `--no-cache` |
-| Migrations fail | Check `POSTGRES_PASSWORD` matches; `docker compose ... logs api` |
-| Portfolio site broken | You only added a **new** site block — do not overwrite the existing portfolio config |
+| `unknown shorthand flag: 'f'` | Use `docker-compose` (hyphen) or install `docker-compose-plugin` |
+| `Permission denied` on Docker socket | `sudo …` or add user to `docker` group and re-login |
+| Login returns to login page | `WEB_ORIGIN` must be `http://…` (not https) for IP deploy; rebuild after pull |
+| Page won’t load | `curl http://127.0.0.1:8080/api/v1/health`; `ufw allow 8080/tcp` |
+| Portfolio site broken | Only add a new site/proxy; don’t overwrite existing config |
 
 ---
 
-## Security checklist (personal use)
+## Security (personal use)
 
-- [ ] Strong `POSTGRES_PASSWORD` and `SESSION_SECRET`
-- [ ] HTTPS via Caddy/nginx
-- [ ] App not exposed publicly without auth (register is open — only create accounts you trust, or restrict by firewall/VPN later)
-- [ ] EODHD personal license: private use only; do not turn this into a public multi-user SaaS
-- [ ] Regular `pg_dump` backups
+- Strong `POSTGRES_PASSWORD` and `SESSION_SECRET`
+- Prefer LAN-only access, or firewall 8080 to trusted IPs
+- EODHD personal data: private use only when you add a key later
+- Regular `pg_dump` backups

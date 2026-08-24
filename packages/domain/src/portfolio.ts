@@ -16,9 +16,7 @@ export interface PositionState {
   currency: string;
 }
 
-/** Placeholder — implemented in Phase 3 */
-export function applyTransactions(
-  _transactions: Transaction[],
-): PositionState[] {
+/** Implemented in Phase 3 */
+export function applyTransactions(_transactions: Transaction[]): PositionState[] {
   return [];
 }

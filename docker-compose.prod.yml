@@ -1,10 +1,11 @@
-# Production stack — run on Ubuntu Server alongside your other sites.
-# Exposes only localhost:8080 so your existing nginx/Caddy can reverse-proxy it.
+# Production stack for Ubuntu Server (alongside other sites).
 #
+# Default: http://SERVER_IP:8080
 # Usage:
 #   cp .env.production.example .env
-#   # edit .env
+#   # edit POSTGRES_PASSWORD, SESSION_SECRET, WEB_ORIGIN
 #   docker compose -f docker-compose.prod.yml up -d --build
+#   # or: docker-compose -f docker-compose.prod.yml up -d --build
 
 services:
   postgres:
@@ -24,19 +25,6 @@ services:
     networks:
       - internal
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - internal
-
   api:
     build:
       context: .
@@ -46,21 +34,13 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-market_monitor}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-market_monitor}
-      REDIS_URL: redis://redis:6379
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
       WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN in .env}
       API_PORT: "3000"
       EODHD_API_KEY: ${EODHD_API_KEY:-}
       MOCK_MARKET_DATA: ${MOCK_MARKET_DATA:-true}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     networks:
       - internal
@@ -72,9 +52,7 @@ services:
       target: web
     restart: unless-stopped
     ports:
-      # Default: reachable as http://SERVER_IP:8080 (no domain required).
-      # If you later add a reverse proxy on the same machine, prefer:
-      #   - "127.0.0.1:8080:80"
+      # http://SERVER_IP:8080 — set HOST_BIND=127.0.0.1 if using a reverse proxy
       - "${HOST_BIND:-0.0.0.0}:8080:80"
     depends_on:
       - api
@@ -83,7 +61,6 @@ services:
 
 volumes:
   postgres_data:
-  redis_data:
 
 networks:
   internal:

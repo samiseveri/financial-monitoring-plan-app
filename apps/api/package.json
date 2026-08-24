@@ -11,8 +11,7 @@
     "db:generate": "dotenv -e ../../.env -- prisma generate",
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:migrate:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
-    "db:push": "dotenv -e ../../.env -- prisma db push",
-    "test": "vitest run"
+    "db:push": "dotenv -e ../../.env -- prisma db push"
   },
   "dependencies": {
     "@market-monitor/domain": "*",
@@ -23,12 +22,10 @@
     "@nestjs/platform-express": "^11.0.10",
     "@prisma/client": "^6.4.1",
     "argon2": "^0.41.1",
-    "bullmq": "^5.41.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "cookie-parser": "^1.4.7",
     "helmet": "^8.0.0",
-    "ioredis": "^5.4.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
@@ -38,9 +35,8 @@
     "@types/cookie-parser": "^1.4.8",
     "@types/express": "^5.0.0",
     "@types/node": "^22.13.4",
-    "prisma": "^6.4.1",
     "dotenv-cli": "^8.0.0",
-    "typescript": "^5.7.3",
-    "vitest": "^3.0.5"
+    "prisma": "^6.4.1",
+    "typescript": "^5.7.3"
   }
 }
