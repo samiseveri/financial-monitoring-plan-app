@@ -11,6 +11,8 @@ http://192.168.x.x:8080
 Docker Compose
    ├── web (nginx SPA + /api proxy)
    ├── api (NestJS)
+   ├── worker (BullMQ jobs)
+   ├── redis
    └── postgres
 ```
 
@@ -23,6 +25,7 @@ Optional later: put Caddy/nginx in front with HTTPS and a subdomain.
 - Ubuntu Server 22.04+ (or similar)
 - Docker + Compose (`docker compose` **or** `docker-compose`)
 - ~1 GB free RAM, ~5 GB disk
+- [EODHD](https://eodhistoricaldata.com) API key for live market data
 
 ---
 
@@ -59,7 +62,6 @@ sudo mkdir -p /opt/market-monitor
 sudo chown "$USER":"$USER" /opt/market-monitor
 cd /opt/market-monitor
 git clone https://github.com/samiseveri/financial-monitoring-plan-app.git .
-git checkout cursor/phase-1-skeleton-auth   # or main after merge
 ```
 
 ---
@@ -86,10 +88,13 @@ POSTGRES_DB=market_monitor
 SESSION_SECRET=<openssl-hex-32>
 WEB_ORIGIN=http://192.168.0.45:8080
 HOST_BIND=0.0.0.0
-MOCK_MARKET_DATA=true
+EODHD_API_KEY=<your-eodhd-key>
+MOCK_MARKET_DATA=false
 ```
 
 `WEB_ORIGIN` must match the URL you type in the browser (no trailing slash).
+
+Optional email alerts: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
 
 ---
 
@@ -108,6 +113,8 @@ sudo docker-compose -f docker-compose.prod.yml ps
 curl -s http://127.0.0.1:8080/api/v1/health
 ```
 
+You should see **web**, **api**, **worker**, **redis**, and **postgres** healthy.
+
 Open firewall if needed:
 
 ```bash
@@ -115,6 +122,12 @@ sudo ufw allow 8080/tcp
 ```
 
 Open **http://YOUR_SERVER_IP:8080** → Register an account (no default user).
+
+### EODHD smoke check
+
+1. Markets → search `NVIDIA`
+2. Add `NVDA.US` to watchlist
+3. Confirm price + `asOf` appear (worker/API sync)
 
 ---
 
@@ -140,6 +153,7 @@ monitor.yourdomain.com {
 | Task | Command |
 | --- | --- |
 | Logs | `sudo docker-compose -f docker-compose.prod.yml logs -f` |
+| Worker logs | `sudo docker-compose -f docker-compose.prod.yml logs -f worker` |
 | Restart | `sudo docker-compose -f docker-compose.prod.yml restart` |
 | Stop | `sudo docker-compose -f docker-compose.prod.yml down` |
 | Update | `git pull && sudo docker-compose -f docker-compose.prod.yml up -d --build` |
@@ -160,6 +174,8 @@ sudo docker-compose -f docker-compose.prod.yml exec -T postgres \
 | `unknown shorthand flag: 'f'` | Use `docker-compose` (hyphen) or install `docker-compose-plugin` |
 | `Permission denied` on Docker socket | `sudo …` or add user to `docker` group and re-login |
 | Login returns to login page | `WEB_ORIGIN` must be `http://…` (not https) for IP deploy; rebuild after pull |
+| Empty quotes / search fails | Set `EODHD_API_KEY` and `MOCK_MARKET_DATA=false`; check worker logs |
+| Redis / jobs not running | Ensure `redis` and `worker` containers are up |
 | Page won’t load | `curl http://127.0.0.1:8080/api/v1/health`; `ufw allow 8080/tcp` |
 | Portfolio site broken | Only add a new site/proxy; don’t overwrite existing config |
 
@@ -169,5 +185,5 @@ sudo docker-compose -f docker-compose.prod.yml exec -T postgres \
 
 - Strong `POSTGRES_PASSWORD` and `SESSION_SECRET`
 - Prefer LAN-only access, or firewall 8080 to trusted IPs
-- EODHD personal data: private use only when you add a key later
+- Keep `EODHD_API_KEY` private; never expose vendor URLs to the browser
 - Regular `pg_dump` backups

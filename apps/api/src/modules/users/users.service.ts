@@ -16,19 +16,17 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    const prefs = user.preferences ?? {
-      baseCurrency: 'EUR',
-      timezone: 'Europe/Helsinki',
-      theme: 'system',
-    };
+    const prefs = user.preferences;
 
     return {
       id: user.id,
       email: user.email,
       preferences: {
-        baseCurrency: prefs.baseCurrency,
-        timezone: prefs.timezone,
-        theme: prefs.theme as 'system' | 'light' | 'dark',
+        baseCurrency: prefs?.baseCurrency ?? 'EUR',
+        timezone: prefs?.timezone ?? 'Europe/Helsinki',
+        theme: (prefs?.theme ?? 'system') as 'system' | 'light' | 'dark',
+        notificationEmail: prefs?.notificationEmail ?? user.email,
+        emailEnabled: prefs?.emailEnabled ?? false,
       },
     };
   }
@@ -41,11 +39,15 @@ export class UsersService {
         baseCurrency: dto.baseCurrency ?? 'EUR',
         timezone: dto.timezone ?? 'Europe/Helsinki',
         theme: dto.theme ?? 'system',
+        notificationEmail: dto.notificationEmail,
+        emailEnabled: dto.emailEnabled ?? false,
       },
       update: {
         ...(dto.baseCurrency !== undefined && { baseCurrency: dto.baseCurrency }),
         ...(dto.timezone !== undefined && { timezone: dto.timezone }),
         ...(dto.theme !== undefined && { theme: dto.theme }),
+        ...(dto.notificationEmail !== undefined && { notificationEmail: dto.notificationEmail }),
+        ...(dto.emailEnabled !== undefined && { emailEnabled: dto.emailEnabled }),
       },
     });
 

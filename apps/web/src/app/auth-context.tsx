@@ -9,6 +9,8 @@ interface User {
     baseCurrency: string;
     timezone: string;
     theme: string;
+    notificationEmail?: string;
+    emailEnabled?: boolean;
   };
 }
 

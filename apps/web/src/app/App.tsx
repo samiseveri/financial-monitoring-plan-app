@@ -9,7 +9,9 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { PortfolioPage } from '@/pages/PortfolioPage';
 import { WatchlistPage } from '@/pages/WatchlistPage';
 import { MarketsPage } from '@/pages/MarketsPage';
+import { InstrumentDetailPage } from '@/pages/InstrumentDetailPage';
 import { ReportsPage } from '@/pages/ReportsPage';
+import { ReportDetailPage } from '@/pages/ReportDetailPage';
 import { AlertsPage } from '@/pages/AlertsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
@@ -36,7 +38,9 @@ export function App() {
                 <Route path="portfolio" element={<PortfolioPage />} />
                 <Route path="watchlist" element={<WatchlistPage />} />
                 <Route path="markets" element={<MarketsPage />} />
+                <Route path="instruments/:id" element={<InstrumentDetailPage />} />
                 <Route path="reports" element={<ReportsPage />} />
+                <Route path="reports/:id" element={<ReportDetailPage />} />
                 <Route path="alerts" element={<AlertsPage />} />
                 <Route path="settings" element={<SettingsPage />} />
               </Route>

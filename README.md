@@ -1,66 +1,65 @@
 # Market Monitor
 
-Personal financial monitoring and portfolio tracking web app.
+Personal financial monitoring and portfolio tracking — React SPA + NestJS + PostgreSQL + Redis/BullMQ + EODHD.
 
-**Phase 1 (done):** auth, app shell, settings, Ubuntu Docker deploy.  
-Later phases: markets, portfolio, reports, alerts (see [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)).
+## Features
 
----
+- Real instrument search (stocks, ETFs, funds, indexes) via **EODHD**
+- Watchlist, portfolio transactions (multi-lot avg cost), dashboard
+- Instrument detail with EOD charts and composition (when provider supplies it)
+- Alerts + in-app/email notifications
+- Daily / monthly / quarterly / annual **immutable** reports + CSV / print-PDF
+- Scheduled worker jobs (quotes, FX, reports, alerts)
 
-## Production (Ubuntu Server)
-
-Full guide: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**
-
-```bash
-cd /opt/market-monitor
-git pull
-cp .env.production.example .env   # once — then edit secrets + WEB_ORIGIN
-sudo docker-compose -f docker-compose.prod.yml up -d --build
-# open http://YOUR_SERVER_IP:8080
-```
-
-No domain required — use your LAN IP and port `8080`.
-
----
+Missing provider data is shown as **unavailable** — never invented.
 
 ## Local development
 
 ```bash
 cp .env.example .env
+# set EODHD_API_KEY and MOCK_MARKET_DATA=false for live data
 npm install
-npm run docker:up          # Postgres (Docker Desktop / Docker Engine)
+npm run docker:up          # Postgres + Redis
 npm run db:migrate
-npm start                  # API :3000 + web :5173
+npm run dev:api            # terminal 1
+npm run dev:worker         # terminal 2
+npm run dev:web            # terminal 3
 ```
 
-Without Docker locally, point `DATABASE_URL` in `.env` at any Postgres (e.g. Neon).
+Or `npm start` for API+web (still start worker separately for schedules).
 
-| Command | Purpose |
+## Production (Ubuntu)
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+```bash
+cd /opt/market-monitor
+cp .env.production.example .env
+# set POSTGRES_PASSWORD, SESSION_SECRET, WEB_ORIGIN, EODHD_API_KEY, MOCK_MARKET_DATA=false
+sudo docker-compose -f docker-compose.prod.yml up -d --build
+# open http://YOUR_SERVER_IP:8080
+```
+
+## Environment variables
+
+| Variable | Purpose |
 | --- | --- |
-| `npm start` | Dev API + web |
-| `npm run db:migrate` | Apply migrations |
-| `npm run docker:up` | Local Postgres |
-| `npm run docker:prod:up` | Build/run production stack |
-
----
-
-## Layout
-
-```text
-apps/api/                 NestJS API + Prisma + worker stub
-apps/web/                 React SPA (Vite + Tailwind)
-packages/shared/          Shared DTO types (Phase 2+)
-packages/domain/          Portfolio math (Phase 3+)
-infra/                    nginx, Caddy examples, Docker entrypoint
-docs/                     Plan, providers, deployment
-docker-compose.yml        Local Postgres
-docker-compose.prod.yml   Production: web + api + postgres
-```
+| `DATABASE_URL` | Postgres (local) |
+| `REDIS_URL` | BullMQ |
+| `SESSION_SECRET` | Cookie signing |
+| `WEB_ORIGIN` | CORS + cookie Secure detection |
+| `EODHD_API_KEY` | Market data |
+| `MOCK_MARKET_DATA` | `true` = offline fixture adapter |
+| `SMTP_*` / `EMAIL_FROM` | Optional email alerts |
 
 ## Docs
 
-| Document | Description |
-| --- | --- |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Ubuntu Server deploy |
-| [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) | Technical plan |
-| [docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md) | Market-data API comparison |
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+- [docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md)
+
+## Tests
+
+```bash
+npm test   # domain portfolio / alert / period math
+```

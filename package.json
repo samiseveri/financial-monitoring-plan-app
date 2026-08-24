@@ -13,6 +13,7 @@
     "dev:web": "npm run dev --workspace @market-monitor/web",
     "dev:worker": "npm run worker:dev --workspace @market-monitor/api",
     "build": "npm run build --workspace @market-monitor/shared && npm run build --workspace @market-monitor/domain && npm run build --workspace @market-monitor/api && npm run build --workspace @market-monitor/web",
+    "test": "npm run test --workspace @market-monitor/domain && npm run test --workspace @market-monitor/api",
     "db:migrate": "npm run db:migrate --workspace @market-monitor/api",
     "db:migrate:deploy": "npm run db:migrate:deploy --workspace @market-monitor/api",
     "db:generate": "npm run db:generate --workspace @market-monitor/api",

@@ -7,12 +7,14 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
 import { AuthGuard, SESSION_COOKIE } from './auth.guard';
 import { AuthService } from './auth.service';
 import { LoginDto, RegisterDto } from './auth.dto';
 
 @Controller('auth')
+@Throttle({ default: { limit: 20, ttl: 60_000 } })
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 

@@ -14,9 +14,13 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  sessions    Session[]
-  preferences UserPreferences?
-  portfolio   Portfolio?
+  sessions      Session[]
+  preferences   UserPreferences?
+  portfolio     Portfolio?
+  watchlist     WatchlistItem[]
+  alerts        Alert[]
+  notifications Notification[]
+  reports       Report[]
 
   @@map("users")
 }
@@ -36,11 +40,13 @@ model Session {
 }
 
 model UserPreferences {
-  id           String @id @default(cuid())
-  userId       String @unique @map("user_id")
-  baseCurrency String @default("EUR") @map("base_currency")
-  timezone     String @default("Europe/Helsinki")
-  theme        String @default("system")
+  id                String  @id @default(cuid())
+  userId            String  @unique @map("user_id")
+  baseCurrency      String  @default("EUR") @map("base_currency")
+  timezone          String  @default("Europe/Helsinki")
+  theme             String  @default("system")
+  notificationEmail String? @map("notification_email")
+  emailEnabled      Boolean @default(false) @map("email_enabled")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -52,7 +58,269 @@ model Portfolio {
   userId    String   @unique @map("user_id")
   createdAt DateTime @default(now()) @map("created_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  snapshots    PortfolioSnapshot[]
+  reports      Report[]
 
   @@map("portfolios")
+}
+
+model Exchange {
+  code     String  @id
+  name     String
+  timezone String  @default("UTC")
+  country  String?
+
+  instruments Instrument[]
+  holidays    ExchangeHoliday[]
+
+  @@map("exchanges")
+}
+
+model ExchangeHoliday {
+  id           String   @id @default(cuid())
+  exchangeCode String   @map("exchange_code")
+  holidayDate  DateTime @map("holiday_date") @db.Date
+  name         String?
+
+  exchange Exchange @relation(fields: [exchangeCode], references: [code], onDelete: Cascade)
+
+  @@unique([exchangeCode, holidayDate])
+  @@map("exchange_holidays")
+}
+
+model Instrument {
+  id              String   @id @default(cuid())
+  provider        String
+  providerSymbol  String   @map("provider_symbol")
+  name            String
+  isin            String?
+  type            String
+  currency        String
+  exchangeCode    String   @map("exchange_code")
+  country         String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  exchange     Exchange               @relation(fields: [exchangeCode], references: [code])
+  quotes       InstrumentQuote[]
+  bars         PriceBar[]
+  watchlist    WatchlistItem[]
+  transactions Transaction[]
+  compositions CompositionSnapshot[]
+  alerts       Alert[]
+
+  @@unique([provider, providerSymbol])
+  @@index([name])
+  @@index([isin])
+  @@map("instruments")
+}
+
+model InstrumentQuote {
+  id           String   @id @default(cuid())
+  instrumentId String   @map("instrument_id")
+  price        Decimal  @db.Decimal(18, 8)
+  previousClose Decimal? @map("previous_close") @db.Decimal(18, 8)
+  changeAbs    Decimal? @map("change_abs") @db.Decimal(18, 8)
+  changePct    Decimal? @map("change_pct") @db.Decimal(18, 8)
+  asOf         DateTime @map("as_of")
+  quality      String
+  source       String
+  marketDate   DateTime @map("market_date") @db.Date
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@unique([instrumentId, marketDate])
+  @@index([instrumentId, marketDate(sort: Desc)])
+  @@map("instrument_quotes")
+}
+
+model PriceBar {
+  id           String   @id @default(cuid())
+  instrumentId String   @map("instrument_id")
+  barDate      DateTime @map("bar_date") @db.Date
+  open         Decimal  @db.Decimal(18, 8)
+  high         Decimal  @db.Decimal(18, 8)
+  low          Decimal  @db.Decimal(18, 8)
+  close        Decimal  @db.Decimal(18, 8)
+  volume       Decimal? @db.Decimal(24, 4)
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@unique([instrumentId, barDate])
+  @@index([instrumentId, barDate(sort: Desc)])
+  @@map("price_bars")
+}
+
+model FxRate {
+  id           String   @id @default(cuid())
+  quoteCurrency String  @map("quote_currency")
+  rate         Decimal  @db.Decimal(18, 8)
+  rateDate     DateTime @map("rate_date") @db.Date
+  source       String   @default("ECB")
+
+  @@unique([quoteCurrency, rateDate])
+  @@map("fx_rates")
+}
+
+model CompositionSnapshot {
+  id           String   @id @default(cuid())
+  instrumentId String   @map("instrument_id")
+  asOfDate     DateTime @map("as_of_date") @db.Date
+  status       String
+  source       String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  instrument   Instrument                 @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+  constituents CompositionConstituent[]
+
+  @@unique([instrumentId, asOfDate])
+  @@map("composition_snapshots")
+}
+
+model CompositionConstituent {
+  id         String  @id @default(cuid())
+  snapshotId String  @map("snapshot_id")
+  name       String
+  ticker     String?
+  weightPct  Decimal? @map("weight_pct") @db.Decimal(12, 6)
+  currency   String?
+
+  snapshot CompositionSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@map("composition_constituents")
+}
+
+model WatchlistItem {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  instrumentId String   @map("instrument_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, instrumentId])
+  @@map("watchlist_items")
+}
+
+model Transaction {
+  id           String   @id @default(cuid())
+  portfolioId  String   @map("portfolio_id")
+  instrumentId String?  @map("instrument_id")
+  type         String
+  quantity     Decimal  @db.Decimal(18, 6)
+  price        Decimal  @db.Decimal(18, 8)
+  fee          Decimal  @default(0) @db.Decimal(18, 8)
+  currency     String
+  tradedOn     DateTime @map("traded_on") @db.Date
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  portfolio  Portfolio   @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  instrument Instrument? @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@index([portfolioId, tradedOn])
+  @@map("transactions")
+}
+
+model PortfolioSnapshot {
+  id           String   @id @default(cuid())
+  portfolioId  String   @map("portfolio_id")
+  snapshotDate DateTime @map("snapshot_date") @db.Date
+  valueEur     Decimal  @map("value_eur") @db.Decimal(18, 8)
+  positions    Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, snapshotDate])
+  @@map("portfolio_snapshots")
+}
+
+model Report {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  portfolioId    String   @map("portfolio_id")
+  type           String
+  periodKey      String   @map("period_key")
+  periodStart    DateTime @map("period_start") @db.Date
+  periodEnd      DateTime @map("period_end") @db.Date
+  status         String
+  content        Json
+  contentVersion Int      @default(1) @map("content_version")
+  inputsHash     String   @map("inputs_hash")
+  generatedAt    DateTime @default(now()) @map("generated_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, portfolioId, type, periodKey])
+  @@index([userId, type, periodKey])
+  @@map("reports")
+}
+
+model Alert {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  instrumentId   String?  @map("instrument_id")
+  scope          String
+  condition      String
+  threshold      Decimal  @db.Decimal(18, 8)
+  cooldownSeconds Int     @default(86400) @map("cooldown_seconds")
+  channels       Json
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  instrument Instrument?      @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+  executions AlertExecution[]
+
+  @@index([userId, enabled])
+  @@map("alerts")
+}
+
+model AlertExecution {
+  id              String   @id @default(cuid())
+  alertId         String   @map("alert_id")
+  marketDate      DateTime @map("market_date") @db.Date
+  fired           Boolean
+  observedValue   Decimal? @map("observed_value") @db.Decimal(18, 8)
+  idempotencyKey  String   @unique @map("idempotency_key")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  alert Alert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+
+  @@index([alertId, marketDate])
+  @@map("alert_executions")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outbox NotificationOutbox[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model NotificationOutbox {
+  id             String    @id @default(cuid())
+  notificationId String    @map("notification_id")
+  channel        String
+  dedupeKey      String    @unique @map("dedupe_key")
+  status         String    @default("pending")
+  attempts       Int       @default(0)
+  lastError      String?   @map("last_error")
+  sentAt         DateTime? @map("sent_at")
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@map("notification_outbox")
 }

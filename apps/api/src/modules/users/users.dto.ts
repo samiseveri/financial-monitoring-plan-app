@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsOptional, IsString } from 'class-validator';
 
 export class UpdatePreferencesDto {
   @IsOptional()
@@ -12,4 +12,12 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsIn(['system', 'light', 'dark'])
   theme?: 'system' | 'light' | 'dark';
+
+  @IsOptional()
+  @IsEmail()
+  notificationEmail?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  emailEnabled?: boolean;
 }
