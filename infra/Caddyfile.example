@@ -1,0 +1,7 @@
+# Example Caddy site block — add to your existing Caddyfile on the Ubuntu server.
+# Replace monitor.example.com with your subdomain (DNS A/AAAA → this server).
+
+monitor.example.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:8080
+}

@@ -15,9 +15,13 @@
     "build": "npm run build --workspace @market-monitor/shared && npm run build --workspace @market-monitor/domain && npm run build --workspace @market-monitor/api && npm run build --workspace @market-monitor/web",
     "test": "npm run test --workspaces --if-present",
     "db:migrate": "npm run db:migrate --workspace @market-monitor/api",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace @market-monitor/api",
     "db:generate": "npm run db:generate --workspace @market-monitor/api",
     "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "docker:prod:up": "docker compose -f docker-compose.prod.yml up -d --build",
+    "docker:prod:down": "docker compose -f docker-compose.prod.yml down",
+    "docker:prod:logs": "docker compose -f docker-compose.prod.yml logs -f"
   },
   "engines": {
     "node": ">=20"

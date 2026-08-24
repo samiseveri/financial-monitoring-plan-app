@@ -67,7 +67,23 @@ apps/api/          NestJS backend + Prisma + worker
 apps/web/          React SPA (Vite + Tailwind)
 packages/shared/   Shared DTO types
 packages/domain/   Pure portfolio/alert math
-docs/              Project plan and data provider research
+infra/             nginx, Caddy examples, Docker entrypoint
+docs/              Project plan and deployment guide
+docker-compose.yml       Local Postgres + Redis
+docker-compose.prod.yml  Full production stack
+```
+
+## Deploy on Ubuntu Server
+
+Full guide: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**
+
+Short version (alongside an existing portfolio site):
+
+```bash
+cp .env.production.example .env
+# edit POSTGRES_PASSWORD, SESSION_SECRET, WEB_ORIGIN
+docker compose -f docker-compose.prod.yml up -d --build
+# reverse-proxy https://monitor.yourdomain.com → 127.0.0.1:8080
 ```
 
 ## Development phases
@@ -82,4 +98,8 @@ docs/              Project plan and data provider research
 | 6 — Alerts | Planned |
 | 7 — Composition | Planned |
 
-See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full plan.
+| Document | Description |
+| --- | --- |
+| [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) | Full technical plan |
+| [docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md) | Market-data API comparison |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Ubuntu Server + Docker deploy |
