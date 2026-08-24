@@ -22,8 +22,8 @@ export function LoginPage() {
     setLoading(true);
     try {
       await api.login(email, password);
-      setAuthenticated();
-      navigate('/');
+      await setAuthenticated();
+      navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login failed');
     } finally {

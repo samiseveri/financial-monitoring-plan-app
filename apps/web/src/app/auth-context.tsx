@@ -16,8 +16,8 @@ interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  refetch: () => void;
-  setAuthenticated: () => void;
+  refetch: () => Promise<unknown>;
+  setAuthenticated: () => Promise<unknown>;
   clearAuth: () => void;
 }
 
@@ -38,7 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     isAuthenticated: !!data,
     refetch,
-    setAuthenticated: () => refetch(),
+    setAuthenticated: async () => {
+      await refetch();
+    },
     clearAuth: () => queryClient.setQueryData(['me'], null),
   };
 

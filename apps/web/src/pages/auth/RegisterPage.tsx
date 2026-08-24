@@ -33,8 +33,8 @@ export function RegisterPage() {
     setLoading(true);
     try {
       await api.register(email, password);
-      setAuthenticated();
-      navigate('/');
+      await setAuthenticated();
+      navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registration failed');
     } finally {

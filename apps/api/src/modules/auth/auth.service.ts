@@ -79,10 +79,16 @@ export class AuthService {
   }
 
   getSessionCookieOptions() {
-    const isProduction = this.config.get('NODE_ENV') === 'production';
+    const webOrigin = this.config.get<string>('WEB_ORIGIN', 'http://localhost:5173');
+    const cookieSecureEnv = this.config.get<string>('COOKIE_SECURE');
+    const secure =
+      cookieSecureEnv !== undefined
+        ? cookieSecureEnv === 'true'
+        : webOrigin.startsWith('https://');
+
     return {
       httpOnly: true,
-      secure: isProduction,
+      secure,
       sameSite: 'lax' as const,
       maxAge: SESSION_TTL_MS,
       path: '/',
